@@ -1,38 +1,60 @@
-#!/data/data/com.termux/files/usr/bin/bash
-
-CYAN='\033[1;36m'
-YEL='\033[1;33m'
-GRN='\033[1;32m'
-RED='\033[1;31m'
-NC='\033[0m'
+#!/usr/bin/env bash
+set -euo pipefail
 
 REPO_RAW="https://raw.githubusercontent.com/ar-abdulazis/thema-termuxx/main"
+PREFIX="${PREFIX:-/data/data/com.termux/files/usr}"
+TERMUX_DIR="$HOME/.termux"
+PALETTE_DIR="$TERMUX_DIR/palettes"
+MEDIA_DIR="$TERMUX_DIR/media"
+FONT_DIR="$TERMUX_DIR/fonts"
+BANNER_DIR="$TERMUX_DIR/banners"
 
-echo -e "${CYAN}╔══════════════════════════════════════════════════════╗${NC}"
-echo -e "${CYAN}   ⚡ MEMPERBARUI THEMA-TERMUXx KE VERSI TERBARU ⚡    ${NC}"
-echo -e "${CYAN}╚══════════════════════════════════════════════════════╝${NC}"
+PACKAGES=(
+  git curl zsh nano python tar fzf gum chafa termux-api
+  coreutils ncurses ncurses-utils gawk sed
+)
 
-echo -e "\n${YEL}[1/3] Mencadangkan konfigurasi lama...${NC}"
-[ -f "$HOME/.zshrc" ] && cp "$HOME/.zshrc" "$HOME/.zshrc.bak_update"
+PALETTES=(
+  cyberfunk.colors
+  matrix.colors
+  amber.colors
+  cyberblue.colors
+)
 
-echo -e "${YEL}[2/3] Mengunduh berkas terbaru langsung dari GitHub...${NC}"
-mkdir -p "$HOME/.termux"
+echo "[*] Sinkronisasi paket wajib Cybersmith..."
+pkg update -y
+pkg install -y "${PACKAGES[@]}"
 
-curl -fsSL "$REPO_RAW/.zshrc" -o "$HOME/.zshrc"
-if [ $? -ne 0 ]; then
-  echo -e "${RED}[✘] Gagal mengunduh .zshrc! Periksa koneksi internet Anda.${NC}"
+echo "[*] Memastikan struktur folder modular..."
+mkdir -p \
+  "$PALETTE_DIR" \
+  "$MEDIA_DIR"/{ascii,images,gifs,videos} \
+  "$FONT_DIR" \
+  "$BANNER_DIR"
+
+echo "[*] Memperbarui palet warna di ~/.termux/palettes..."
+for p in "${PALETTES[@]}"; do
+  curl -fsSL "$REPO_RAW/palettes/$p" -o "$PALETTE_DIR/$p" || true
+done
+
+echo "[*] Mengunduh pembaruan ~/.zshrc..."
+curl -fsSL "$REPO_RAW/.zshrc" -o "$HOME/.zshrc.update.tmp"
+sed -i 's/\r$//' "$HOME/.zshrc.update.tmp"
+
+if ! zsh -n "$HOME/.zshrc.update.tmp"; then
+  echo "[✘] Sintaks ~/.zshrc baru tidak lolos zsh -n. File aktif dipertahankan."
+  rm -f "$HOME/.zshrc.update.tmp"
   exit 1
 fi
 
-curl -fsSL "$REPO_RAW/colors.properties" -o "$HOME/.termux/colors.properties"
-curl -fsSL "$REPO_RAW/termux.properties" -o "$HOME/.termux/termux.properties"
-curl -fsSL "$REPO_RAW/font.ttf" -o "$HOME/.termux/font.ttf"
+if [ -f "$HOME/.zshrc" ]; then
+  cp "$HOME/.zshrc" "$HOME/.zshrc.cybersmith.bak"
+fi
+mv "$HOME/.zshrc.update.tmp" "$HOME/.zshrc"
 
-echo -e "${YEL}[3/3] Menyegarkan pengaturan terminal...${NC}"
-termux-reload-settings
+if [ -x "$PREFIX/bin/termux-reload-settings" ]; then
+  "$PREFIX/bin/termux-reload-settings" || true
+fi
 
-echo -e "\n${GRN}╔══════════════════════════════════════════════════════╗${NC}"
-echo -e "${GRN}║  [✔] PEMBARUAN BERHASIL & SELESAI!                   ║${NC}"
-echo -e "${GRN}╚══════════════════════════════════════════════════════╝${NC}\n"
-
-exec zsh
+echo "[✔] Update Cybersmith selesai & tervalidasi (zsh -n OK)."
+echo "[i] Cadangan sebelumnya tersimpan di ~/.zshrc.cybersmith.bak"

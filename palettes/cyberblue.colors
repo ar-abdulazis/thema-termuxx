@@ -1,0 +1,21 @@
+cat << 'EOF' > ~/.termux/palettes/cyberblue.colors
+background=#0b1329
+foreground=#799fff
+cursor=#05d9e8
+color0=#121d3b
+color1=#ff2a6d
+color2=#00ffcc
+color3=#ffb000
+color4=#3366ff
+color5=#b57edd
+color6=#05d9e8
+color7=#ffffff
+color8=#4a5c8c
+color9=#ff5c8d
+color10=#33ffdd
+color11=#ffc44d
+color12=#668cff
+color13=#cbb2ed
+color14=#33e1ee
+color15=#ffffff
+EOF

@@ -1,0 +1,23 @@
+mkdir -p ~/.termux/palettes
+
+cat << 'EOF' > ~/.termux/palettes/cyberfunk.colors
+background=#0f0e17
+foreground=#05d9e8
+cursor=#ff2a6d
+color0=#1b1a29
+color1=#ff2a6d
+color2=#00ff66
+color3=#ffb000
+color4=#05d9e8
+color5=#b57edd
+color6=#799fff
+color7=#fffffe
+color8=#7f7f8a
+color9=#ff5c8d
+color10=#33ff88
+color11=#ffc44d
+color12=#33e1ee
+color13=#cbb2ed
+color14=#9cbaff
+color15=#ffffff
+EOF

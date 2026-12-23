@@ -1,0 +1,22 @@
+cat << 'EOF' > ~/.termux/palettes/matrix.colors
+background=#0d0d0d
+foreground=#00ff66
+cursor=#00ff66
+color0=#1a1a1a
+color1=#ff0033
+color2=#00ff66
+color3=#ffb000
+color4=#0080ff
+color5=#cc00ff
+color6=#00ffff
+color7=#ffffff
+color8=#666666
+color9=#ff3366
+color10=#33ff88
+color11=#ffc44d
+color12=#3399ff
+color13=#e64dff
+color14=#80ffff
+color15=#ffffff
+EOF
+

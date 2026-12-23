@@ -1,0 +1,22 @@
+cat << 'EOF' > ~/.termux/palettes/amber.colors
+background=#14120f
+foreground=#ffb000
+cursor=#ffb000
+color0=#26221c
+color1=#ff4500
+color2=#99cc00
+color3=#ffb000
+color4=#3366cc
+color5=#9933cc
+color6=#00cccc
+color7=#ffeedd
+color8=#665c54
+color9=#ff6633
+color10=#b3ff33
+color11=#ffc740
+color12=#5c85d6
+color13=#b366ff
+color14=#33cccc
+color15=#ffffff
+EOF
+
