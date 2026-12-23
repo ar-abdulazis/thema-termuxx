@@ -11,7 +11,7 @@ BANNER_DIR="$TERMUX_DIR/banners"
 
 PACKAGES=(
   git curl zsh nano python tar fzf gum chafa termux-api
-  coreutils ncurses ncurses-utils gawk sed
+  coreutils ncurses ncurses-utils gawk sed grep which
 )
 
 PALETTES=(
