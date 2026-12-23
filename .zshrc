@@ -134,7 +134,7 @@ alias update-thema='exec bash -c "$(curl -fsSL https://raw.githubusercontent.com
 alias reset-thema='exec bash -c "$(curl -fsSL https://raw.githubusercontent.com/ar-abdulazis/thema-termuxx/main/uninstall.sh)"'
 
 # ==========================================
-# 5. INTERACTIVE THEME SELECTOR (FZF & GUM)
+# 5. INTERACTIVE THEME & FONT SELECTOR (FZF & GUM)
 # ==========================================
 
 themes() {
@@ -143,16 +143,23 @@ themes() {
     pkg install gum fzf -y
   fi
 
-  local CHOICE=$(gum choose \
-    "⚡ Cybersmith Cyberfunk (Cyan & Magenta)" \
-    "🔋 Matrix Green (Classic Hacker)" \
-    "🔥 Amber Terminal (Retro Fallout Style)" \
-    "❄️ Cyber Blue Deep" \
+  local MAIN_CHOICE=$(gum choose \
+    "🎨 Ubah Skema Warna Terminal" \
+    "🔤 Ubah Jenis Font Terminal" \
     "❌ Batalkan")
 
-  case "$CHOICE" in
-    *"Cyberfunk"*)
-      cat << 'EOF' > ~/.termux/colors.properties
+  case "$MAIN_CHOICE" in
+    *"Ubah Skema Warna Terminal"*)
+      local COLOR_CHOICE=$(gum choose \
+        "⚡ Cybersmith Cyberfunk (Cyan & Magenta)" \
+        "🔋 Matrix Green (Classic Hacker)" \
+        "🔥 Amber Terminal (Retro Fallout Style)" \
+        "❄️ Cyber Blue Deep" \
+        "⬅️ Kembali")
+
+      case "$COLOR_CHOICE" in
+        *"Cyberfunk"*)
+          cat << 'EOF' > ~/.termux/colors.properties
 background=#0f0e17
 foreground=#05d9e8
 cursor=#ff2a6d
@@ -173,9 +180,9 @@ color13=#cbb2ed
 color14=#9cbaff
 color15=#ffffff
 EOF
-      ;;
-    *"Matrix Green"*)
-      cat << 'EOF' > ~/.termux/colors.properties
+          ;;
+        *"Matrix Green"*)
+          cat << 'EOF' > ~/.termux/colors.properties
 background=#0d0d0d
 foreground=#00ff66
 cursor=#00ff66
@@ -196,9 +203,9 @@ color13=#e64dff
 color14=#80ffff
 color15=#ffffff
 EOF
-      ;;
-    *"Amber Terminal"*)
-      cat << 'EOF' > ~/.termux/colors.properties
+          ;;
+        *"Amber Terminal"*)
+          cat << 'EOF' > ~/.termux/colors.properties
 background=#14120f
 foreground=#ffb000
 cursor=#ffb000
@@ -219,9 +226,9 @@ color13=#b366ff
 color14=#33cccc
 color15=#ffffff
 EOF
-      ;;
-    *"Cyber Blue Deep"*)
-      cat << 'EOF' > ~/.termux/colors.properties
+          ;;
+        *"Cyber Blue Deep"*)
+          cat << 'EOF' > ~/.termux/colors.properties
 background=#0b1329
 foreground=#799fff
 cursor=#05d9e8
@@ -242,6 +249,40 @@ color13=#cbb2ed
 color14=#33e1ee
 color15=#ffffff
 EOF
+          ;;
+        *)
+          return
+          ;;
+      esac
+      ;;
+
+    *"Ubah Jenis Font Terminal"*)
+      local FONT_CHOICE=$(gum choose \
+        "💻 JetBrainsMono Nerd Font (Default Cybersmith)" \
+        "⚡ FiraCode Nerd Font" \
+        "🚀 Hack Nerd Font" \
+        "⬅️ Kembali")
+
+      local REPO_RAW="https://raw.githubusercontent.com/ar-abdulazis/thema-termuxx/main"
+      mkdir -p ~/.termux
+
+      case "$FONT_CHOICE" in
+        *"JetBrainsMono"*)
+          echo -e "\e[1;33m[!] Mengunduh JetBrainsMono Nerd Font...\e[0m"
+          curl -fsSL "$REPO_RAW/fonts/jetbrains-mono.ttf" -o ~/.termux/font.ttf
+          ;;
+        *"FiraCode"*)
+          echo -e "\e[1;33m[!] Mengunduh FiraCode Nerd Font...\e[0m"
+          curl -fsSL "$REPO_RAW/fonts/firacode.ttf" -o ~/.termux/font.ttf
+          ;;
+        *"Hack"*)
+          echo -e "\e[1;33m[!] Mengunduh Hack Nerd Font...\e[0m"
+          curl -fsSL "$REPO_RAW/fonts/hack.ttf" -o ~/.termux/font.ttf
+          ;;
+        *)
+          return
+          ;;
+      esac
       ;;
     *)
       echo "Dibatalkan."
@@ -250,7 +291,7 @@ EOF
   esac
 
   termux-reload-settings
-  echo -e "\e[1;32m[✔] Tema diterapkan! Menyegarkan sesi...\e[0m"
+  echo -e "\e[1;32m[✔] Pengaturan berhasil diterapkan! Menyegarkan sesi...\e[0m"
   sleep 0.5
   exec zsh
 }
@@ -353,3 +394,4 @@ restore-thema() {
   sleep 0.8
   exec zsh
 }
+
