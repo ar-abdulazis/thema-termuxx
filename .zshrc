@@ -8,7 +8,7 @@ case ":$PATH:" in
 esac
 
 if [ -z "$ZSH_VERSION" ]; then
-  echo -e "\e[1;33m[!] Konfigurasi Cybersmith membutuhkan Zsh. Ketik 'zsh' untuk masuk.\e[0m"
+  printf '%b\n' "\e[1;33m[!] Konfigurasi Cybersmith membutuhkan Zsh. Ketik 'zsh' untuk masuk.\e[0m"
   return 0 2>/dev/null || exit 0
 fi
 
@@ -45,14 +45,14 @@ BANNER_MEDIA_DIR="$HOME/.termux/media"
 PALETTE_DIR="$HOME/.termux/palettes"
 FONT_DIRS=("$HOME/.termux/fonts" "$HOME/thema-termuxx/fonts")
 
-mkdir -p "$BANNER_MEDIA_DIR"/{ascii,images,gifs,videos} "$PALETTE_DIR" "$HOME/.termux/fonts"
+mkdir -p "$BANNER_MEDIA_DIR"/{ascii,images,gifs,videos} "$PALETTE_DIR" "$HOME/.termux/fonts" "$HOME/.termux/banners"
 
 if [ -z "$CYBERSMITH_BANNER" ] && [ -f "$BANNER_MODE_FILE" ]; then
   export CYBERSMITH_BANNER="$(cat "$BANNER_MODE_FILE" 2>/dev/null)"
 fi
 
 # ==========================================
-# 1. CYBERSMITH - HEADER, NAVBAR & INFO
+# 1. BINARY GUARD, HEADER, NAVBAR & INFO
 # ==========================================
 
 unalias menu help banner-mode 2>/dev/null
@@ -60,6 +60,17 @@ unalias menu help banner-mode 2>/dev/null
 cybersmith_has_bin() {
   local bin="$1"
   [ -x "$PREFIX/bin/$bin" ] || [ -x "$PREFIX/bin/applets/$bin" ]
+}
+
+cybersmith_bin_path() {
+  local bin="$1"
+  if [ -x "$PREFIX/bin/$bin" ]; then
+    printf '%s' "$PREFIX/bin/$bin"
+  elif [ -x "$PREFIX/bin/applets/$bin" ]; then
+    printf '%s' "$PREFIX/bin/applets/$bin"
+  else
+    return 1
+  fi
 }
 
 cybersmith_clear_screen() {
@@ -83,20 +94,20 @@ cybersmith_render_media_file() {
       ;;
     image)
       if cybersmith_has_bin "chafa"; then
-        "$PREFIX/bin/chafa" --size=56x14 "$path"
+        "$(cybersmith_bin_path chafa)" --size=56x14 "$path"
       else
-        echo -e "\e[1;33m[!] Install chafa: pkg install chafa -y\e[0m"
+        printf '%b\n' "\e[1;33m[!] Install chafa: pkg install chafa -y\e[0m"
       fi
       ;;
     gif)
       if cybersmith_has_bin "chafa"; then
         if [ "$animate" = "yes" ]; then
-          "$PREFIX/bin/chafa" --size=56x14 --animate=on --duration=4 "$path"
+          "$(cybersmith_bin_path chafa)" --size=56x14 --animate=on --duration=4 "$path"
         else
-          "$PREFIX/bin/chafa" --size=56x14 --animate=off "$path"
+          "$(cybersmith_bin_path chafa)" --size=56x14 --animate=off "$path"
         fi
       else
-        echo -e "\e[1;33m[!] Install chafa: pkg install chafa -y\e[0m"
+        printf '%b\n' "\e[1;33m[!] Install chafa: pkg install chafa -y\e[0m"
       fi
       ;;
     video)
@@ -164,8 +175,10 @@ cybersmith_header() {
 
   local RT_TIME RT_DATE
   if cybersmith_has_bin "date"; then
-    RT_TIME=$("$PREFIX/bin/date" '+%H:%M:%S')
-    RT_DATE=$("$PREFIX/bin/date" '+%d %b %Y')
+    local date_bin
+    date_bin=$(cybersmith_bin_path date)
+    RT_TIME=$("$date_bin" '+%H:%M:%S')
+    RT_DATE=$("$date_bin" '+%d %b %Y')
   else
     strftime -s RT_TIME '%H:%M:%S' "$EPOCHSECONDS" 2>/dev/null || RT_TIME="N/A"
     strftime -s RT_DATE '%d %b %Y' "$EPOCHSECONDS" 2>/dev/null || RT_DATE="N/A"
@@ -173,33 +186,35 @@ cybersmith_header() {
 
   local RT_STORAGE="N/A"
   if cybersmith_has_bin "df" && cybersmith_has_bin "awk"; then
-    RT_STORAGE=$("$PREFIX/bin/df" -h /data 2>/dev/null | "$PREFIX/bin/awk" 'NR==2 {print $4 "/" $2}')
+    RT_STORAGE=$("$(cybersmith_bin_path df)" -h /data 2>/dev/null | "$(cybersmith_bin_path awk)" 'NR==2 {print $4 "/" $2}')
   fi
 
   local RT_UPTIME="N/A"
   if cybersmith_has_bin "uptime" && cybersmith_has_bin "sed"; then
-    RT_UPTIME=$("$PREFIX/bin/uptime" 2>/dev/null | "$PREFIX/bin/sed" 's/.*up \([^,]*\), .*/\1/')
+    RT_UPTIME=$("$(cybersmith_bin_path uptime)" 2>/dev/null | "$(cybersmith_bin_path sed)" 's/.*up \([^,]*\), .*/\1/')
   fi
 
   local RT_PY="No Py"
   if cybersmith_has_bin "python" && cybersmith_has_bin "awk"; then
-    RT_PY=$("$PREFIX/bin/python" --version 2>/dev/null | "$PREFIX/bin/awk" '{print "Py " $2}')
+    RT_PY=$("$(cybersmith_bin_path python)" --version 2>/dev/null | "$(cybersmith_bin_path awk)" '{print "Py " $2}')
     [ -z "$RT_PY" ] && RT_PY="No Py"
   fi
 
   local RT_ARCH="${CPUTYPE:-N/A}"
   if cybersmith_has_bin "uname"; then
-    RT_ARCH=$("$PREFIX/bin/uname" -m)
+    RT_ARCH=$("$(cybersmith_bin_path uname)" -m)
   fi
 
   local RT_BATTERY="N/A"
   if cybersmith_has_bin "termux-battery-status"; then
-    local b_raw b_pct
-    b_raw=$("$PREFIX/bin/termux-battery-status" 2>/dev/null)
+    local b_raw b_pct=""
+    b_raw=$("$(cybersmith_bin_path termux-battery-status)" 2>/dev/null)
     if cybersmith_has_bin "grep"; then
-      b_pct=$(printf '%s' "$b_raw" | "$PREFIX/bin/grep" -o '"percentage":[0-9]*' | "$PREFIX/bin/grep" -o '[0-9]*' | head -n 1)
+      local grep_bin
+      grep_bin=$(cybersmith_bin_path grep)
+      b_pct=$(printf '%s' "$b_raw" | "$grep_bin" -o '"percentage":[0-9]*' | "$grep_bin" -o '[0-9]*' | head -n 1)
     elif cybersmith_has_bin "sed"; then
-      b_pct=$(printf '%s' "$b_raw" | "$PREFIX/bin/sed" -n 's/.*"percentage":\([0-9]*\).*/\1/p' | head -n 1)
+      b_pct=$(printf '%s' "$b_raw" | "$(cybersmith_bin_path sed)" -n 's/.*"percentage":\([0-9]*\).*/\1/p' | head -n 1)
     fi
     [ -n "$b_pct" ] && RT_BATTERY="${b_pct}%"
   fi
@@ -213,7 +228,7 @@ cybersmith_header() {
   printf "${C_MAG}║${C_RST} ${C_CYAN}🔧 ENV  :${C_RST} ${C_GRN}%-16s${C_RST} ${C_CYAN}📡 NODE  :${C_RST} ${C_YEL}%-15s${C_RST} ${C_MAG}║${C_RST}\n" "$RT_PY" "$RT_ARCH"
   printf '%b\n' "${C_MAG}╚════════════════════════════════════════════════════════╝${C_RST}"
   cybersmith_navbar
-  echo ""
+  printf '\n'
 }
 
 # ==========================================
@@ -255,7 +270,7 @@ banner-mode() {
 
   local pick=""
   if cybersmith_has_bin "gum"; then
-    pick=$(printf '%s\n' "${display_list[@]}" | "$PREFIX/bin/gum" choose --header="Pilih visual header dari ~/.termux/media/")
+    pick=$(printf '%s\n' "${display_list[@]}" | "$(cybersmith_bin_path gum)" choose --header="Pilih visual header dari ~/.termux/media/")
   else
     select pick in "${display_list[@]}"; do break; done
   fi
@@ -265,7 +280,7 @@ banner-mode() {
     *"cybersmith (ASCII default)"*)
       rm -f "$BANNER_MEDIA_FILE" 2>/dev/null
       export CYBERSMITH_BANNER="cybersmith"
-      echo "cybersmith" > "$BANNER_MODE_FILE"
+      printf '%s\n' "cybersmith" > "$BANNER_MODE_FILE"
       cybersmith_clear_screen
       cybersmith_header
       return 0
@@ -273,7 +288,7 @@ banner-mode() {
     *"pixel (Block pixel art)"*)
       rm -f "$BANNER_MEDIA_FILE" 2>/dev/null
       export CYBERSMITH_BANNER="pixel"
-      echo "pixel" > "$BANNER_MODE_FILE"
+      printf '%s\n' "pixel" > "$BANNER_MODE_FILE"
       cybersmith_clear_screen
       cybersmith_header
       return 0
@@ -281,7 +296,7 @@ banner-mode() {
     *"minimal (Ringkas hemat ruang)"*)
       rm -f "$BANNER_MEDIA_FILE" 2>/dev/null
       export CYBERSMITH_BANNER="minimal"
-      echo "minimal" > "$BANNER_MODE_FILE"
+      printf '%s\n' "minimal" > "$BANNER_MODE_FILE"
       cybersmith_clear_screen
       cybersmith_header
       return 0
@@ -290,7 +305,7 @@ banner-mode() {
       rm -f "$BANNER_MEDIA_FILE" 2>/dev/null
       local pool=(cybersmith pixel minimal)
       export CYBERSMITH_BANNER="${pool[$((RANDOM % ${#pool[@]} + 1))]}"
-      echo "random" > "$BANNER_MODE_FILE"
+      printf '%s\n' "random" > "$BANNER_MODE_FILE"
       cybersmith_clear_screen
       cybersmith_header
       return 0
@@ -307,14 +322,14 @@ banner-mode() {
     kind="${item%%|*}"
     path="${item#*|}"
     if [ "$pick" = "[${kind}] $(basename "$path")" ]; then
-      echo "${kind}|${path}" > "$BANNER_MEDIA_FILE"
+      printf '%s\n' "${kind}|${path}" > "$BANNER_MEDIA_FILE"
       if [ "$kind" = "gif" ]; then
         cybersmith_render_media_file "gif" "$path" "yes"
       elif [ "$kind" = "video" ]; then
         if cybersmith_has_bin "termux-open"; then
-          "$PREFIX/bin/termux-open" "$path"
+          "$(cybersmith_bin_path termux-open)" "$path"
         else
-          echo -e "\e[1;33m[!] Video tersimpan: $path\e[0m"
+          printf '%b\n' "\e[1;33m[!] Video tersimpan: $path\e[0m"
         fi
       fi
       cybersmith_clear_screen
@@ -338,7 +353,7 @@ import-media() {
   done
 
   if [ ! -d "$src_dir" ]; then
-    echo -e "\e[1;31m[✘] Folder $src_dir belum tersedia. Jalankan termux-setup-storage.\e[0m"
+    printf '%b\n' "\e[1;31m[✘] Folder $src_dir belum tersedia. Jalankan termux-setup-storage.\e[0m"
     return 1
   fi
 
@@ -351,7 +366,7 @@ import-media() {
     elif [ -f "$src_dir/$target" ]; then
       files=("$src_dir/$target")
     else
-      echo -e "\e[1;31m[✘] File tidak ditemukan: $target\e[0m"
+      printf '%b\n' "\e[1;31m[✘] File tidak ditemukan: $target\e[0m"
       return 1
     fi
   else
@@ -367,15 +382,15 @@ import-media() {
     done
 
     if [ ${#candidates[@]} -eq 0 ]; then
-      echo -e "\e[1;33m[!] Tidak ada file media/font yang cocok di $src_dir.\e[0m"
+      printf '%b\n' "\e[1;33m[!] Tidak ada file media/font yang cocok di $src_dir.\e[0m"
       return 1
     fi
 
     local picked=""
     if cybersmith_has_bin "gum"; then
-      picked=$(printf '%s\n' "${candidates[@]}" | "$PREFIX/bin/gum" choose --no-limit --header="Pilih file untuk diimpor dari Download")
+      picked=$(printf '%s\n' "${candidates[@]}" | "$(cybersmith_bin_path gum)" choose --no-limit --header="Pilih file untuk diimpor dari Download")
     elif cybersmith_has_bin "fzf"; then
-      picked=$(printf '%s\n' "${candidates[@]}" | "$PREFIX/bin/fzf" --multi --prompt="Import> ")
+      picked=$(printf '%s\n' "${candidates[@]}" | "$(cybersmith_bin_path fzf)" --multi --prompt="Import> ")
     else
       select picked in "${candidates[@]}"; do break; done
     fi
@@ -402,42 +417,42 @@ import-media() {
         reload_font=1
         ;;
       *)
-        echo -e "\e[1;33m[!] Dilewati (format belum didukung): $(basename "$f")\e[0m"
+        printf '%b\n' "\e[1;33m[!] Dilewati (format belum didukung): $(basename "$f")\e[0m"
         continue
         ;;
     esac
 
     if [ "$move_mode" -eq 1 ]; then
       mv -f "$f" "$dest"
-      echo -e "\e[1;32m[✔] Dipindah: $(basename "$f") -> $dest\e[0m"
+      printf '%b\n' "\e[1;32m[✔] Dipindah: $(basename "$f") -> $dest\e[0m"
     else
       cp -f "$f" "$dest"
-      echo -e "\e[1;32m[✔] Disalin : $(basename "$f") -> $dest\e[0m"
+      printf '%b\n' "\e[1;32m[✔] Disalin : $(basename "$f") -> $dest\e[0m"
     fi
   done
 
   if [ "$reload_font" -eq 1 ] && cybersmith_has_bin "termux-reload-settings"; then
-    "$PREFIX/bin/termux-reload-settings"
+    "$(cybersmith_bin_path termux-reload-settings)"
   fi
 }
 
 help() {
-  echo -e "\e[1;36m╔════════════════════════════════════════════════════════╗\e[0m"
-  echo -e "\e[1;35m   ⚡ PANDUAN MAKSIMAL TERMUX + CYBERSMITH              \e[0m"
-  echo -e "\e[1;36m╚════════════════════════════════════════════════════════╝\e[0m"
-  echo -e "\e[1;33m[Fungsi & Kegunaan Termux]\e[0m"
-  echo "  • Lab CLI Linux di HP: Git, Python/Node, SSH, curl, automasi."
-  echo "  • Akses storage aman: pakai 'sd' (/sdcard) & 'dl' (Download)."
-  echo "  • Integrasi Android: termux-api (baterai, clipboard, notif)."
-  echo -e "\n\e[1;33m[Paket Wajib Instalasi Awal]\e[0m"
-  echo "  pkg install -y coreutils ncurses ncurses-utils gawk sed grep which zsh git curl chafa gum fzf termux-api"
-  echo -e "\n\e[1;33m[Folder Media, Palet & Font]\e[0m"
-  echo "  • Media header : ~/.termux/media/{ascii,images,gifs,videos}"
-  echo "  • Palet warna  : ~/.termux/palettes/*.colors"
-  echo "  • Font lokal   : ~/.termux/fonts/ atau ~/thema-termuxx/fonts/"
-  echo -e "\n\e[1;33m[Alias & Perintah Utama]\e[0m"
-  echo "  menu / themes / banner-mode / import-media / rc / rl / c / sd / dl / up"
-  echo "  backup-termux / restore-termux / update-thema / reset-thema / restore-thema"
+  printf '%b\n' "\e[1;36m╔════════════════════════════════════════════════════════╗\e[0m"
+  printf '%b\n' "\e[1;35m   ⚡ PANDUAN MAKSIMAL TERMUX + CYBERSMITH              \e[0m"
+  printf '%b\n' "\e[1;36m╚════════════════════════════════════════════════════════╝\e[0m"
+  printf '%b\n' "\e[1;33m[Fungsi & Kegunaan Termux]\e[0m"
+  printf '  • Lab CLI Linux di HP: Git, Python/Node, SSH, curl, automasi.\n'
+  printf '  • Akses storage aman: pakai '\''sd'\'' (/sdcard) & '\''dl'\'' (Download).\n'
+  printf '  • Integrasi Android: termux-api (baterai, clipboard, notif).\n'
+  printf '%b\n' "\n\e[1;33m[Paket Wajib Instalasi Awal]\e[0m"
+  printf '  pkg install -y coreutils ncurses ncurses-utils gawk sed grep which zsh git curl chafa gum fzf termux-api\n'
+  printf '%b\n' "\n\e[1;33m[Folder Media, Palet & Font]\e[0m"
+  printf '  • Media header : ~/.termux/media/{ascii,images,gifs,videos}\n'
+  printf '  • Palet warna  : ~/.termux/palettes/*.colors\n'
+  printf '  • Font lokal   : ~/.termux/fonts/ atau ~/thema-termuxx/fonts/\n'
+  printf '%b\n' "\n\e[1;33m[Alias & Perintah Utama]\e[0m"
+  printf '  menu / themes / banner-mode / import-media / rc / rl / c / sd / dl / up\n'
+  printf '  backup-termux / restore-termux / update-thema / reset-thema / restore-thema\n'
 }
 
 menu() {
@@ -447,7 +462,7 @@ menu() {
   fi
 
   local PICK
-  PICK=$("$PREFIX/bin/gum" choose \
+  PICK=$("$(cybersmith_bin_path gum)" choose \
     "🎨 themes         — Ganti warna & font" \
     "🖼️  banner-mode    — Ganti visual header" \
     "📥 import-media   — Impor aset dari Download" \
@@ -474,7 +489,7 @@ menu() {
     *"restore-termux"*) restore-termux ;;
     *"update-thema"*)   update-thema ;;
     *"reset-thema"*)    reset-thema ;;
-    *"zsh -n"*)         zsh -n ~/.zshrc && echo -e "\e[1;32m[✔] Sintaks ~/.zshrc bersih.\e[0m" ;;
+    *"zsh -n"*)         zsh -n ~/.zshrc && printf '%b\n' "\e[1;32m[✔] Sintaks ~/.zshrc bersih.\e[0m" ;;
     *)                  return 0 ;;
   esac
 }
@@ -487,7 +502,7 @@ if [ -z "$CYBERSMITH_LOADED" ]; then
   export CYBERSMITH_LOADED="1"
   cybersmith_clear_screen
   if cybersmith_has_bin "gum"; then
-    "$PREFIX/bin/gum" spin --spinner.foreground="cyan" --title="Initializing Cybersmith Neural Link..." -- sleep 0.8
+    "$(cybersmith_bin_path gum)" spin --spinner.foreground="cyan" --title="Initializing Cybersmith Neural Link..." -- sleep 0.8
   fi
 fi
 
@@ -561,12 +576,15 @@ alias reset-thema='exec bash -c "$(curl -fsSL https://raw.githubusercontent.com/
 
 themes() {
   if ! cybersmith_has_bin "gum" || ! cybersmith_has_bin "fzf"; then
-    echo -e "\e[1;33m[!] Menginstal 'gum' & 'fzf' untuk menu interaktif...\e[0m"
+    printf '%b\n' "\e[1;33m[!] Menginstal 'gum' & 'fzf' untuk menu interaktif...\e[0m"
     pkg install gum fzf -y
   fi
 
+  local gum_bin
+  gum_bin=$(cybersmith_bin_path gum)
+
   local MAIN_CHOICE
-  MAIN_CHOICE=$("$PREFIX/bin/gum" choose \
+  MAIN_CHOICE=$("$gum_bin" choose \
     "🎨 Ubah Skema Warna Terminal" \
     "🔤 Ubah Jenis Font Terminal" \
     "❌ Batalkan")
@@ -583,12 +601,12 @@ themes() {
         p_labels+=("⬅️ Kembali")
 
         local P_PICK
-        P_PICK=$(printf '%s\n' "${p_labels[@]}" | "$PREFIX/bin/gum" choose --header="Pilih skema warna (~/.termux/palettes)")
+        P_PICK=$(printf '%s\n' "${p_labels[@]}" | "$gum_bin" choose --header="Pilih skema warna (~/.termux/palettes)")
         [[ -z "$P_PICK" || "$P_PICK" == *"Kembali"* ]] && return
         cp "$PALETTE_DIR/${P_PICK}.colors" ~/.termux/colors.properties
       else
         local COLOR_CHOICE
-        COLOR_CHOICE=$("$PREFIX/bin/gum" choose \
+        COLOR_CHOICE=$("$gum_bin" choose \
           "⚡ Cybersmith Cyberfunk (Cyan & Magenta)" \
           "🔋 Matrix Green (Classic Hacker)" \
           "🔥 Amber Terminal (Retro Fallout Style)" \
@@ -658,7 +676,7 @@ themes() {
         labels+=("⬅️ Kembali")
 
         local FONT_PICK
-        FONT_PICK=$(printf '%s\n' "${labels[@]}" | "$PREFIX/bin/gum" choose --header="Pilih font lokal")
+        FONT_PICK=$(printf '%s\n' "${labels[@]}" | "$gum_bin" choose --header="Pilih font lokal")
         [[ -z "$FONT_PICK" || "$FONT_PICK" == *"Kembali"* ]] && return
 
         local selected_path="${FONT_PICK##*\[}"
@@ -666,7 +684,7 @@ themes() {
         cp "$selected_path" ~/.termux/font.ttf
       else
         local FONT_CHOICE
-        FONT_CHOICE=$("$PREFIX/bin/gum" choose \
+        FONT_CHOICE=$("$gum_bin" choose \
           "💻 JetBrainsMono Nerd Font (Default Cybersmith)" \
           "⚡ FiraCode Nerd Font" \
           "🚀 Hack Nerd Font" \
@@ -682,13 +700,15 @@ themes() {
       fi
       ;;
     *)
-      echo "Dibatalkan."
+      printf 'Dibatalkan.\n'
       return
       ;;
   esac
 
-  termux-reload-settings
-  echo -e "\e[1;32m[✔] Pengaturan berhasil diterapkan! Menyegarkan sesi...\e[0m"
+  if cybersmith_has_bin "termux-reload-settings"; then
+    "$(cybersmith_bin_path termux-reload-settings)"
+  fi
+  printf '%b\n' "\e[1;32m[✔] Pengaturan berhasil diterapkan! Menyegarkan sesi...\e[0m"
   sleep 0.5
   exec zsh
 }
@@ -707,7 +727,7 @@ backup-termux() {
   pkg list-installed > ~/.termux/installed_packages.txt 2>/dev/null
   tar -czf "$BACKUP_DIR/$ARCHIVE_NAME" -C ~ .zshrc .termux .hushlogin 2>/dev/null
 
-  echo -e "\e[1;32m[✔] Backup berhasil disimpan di $BACKUP_DIR/$ARCHIVE_NAME\e[0m"
+  printf '%b\n' "\e[1;32m[✔] Backup berhasil disimpan di $BACKUP_DIR/$ARCHIVE_NAME\e[0m"
 }
 
 restore-termux() {
@@ -716,12 +736,14 @@ restore-termux() {
   LATEST_BACKUP=$(ls -t "$BACKUP_DIR"/cybersmith_config_*.tar.gz 2>/dev/null | head -n 1)
 
   if [ -z "$LATEST_BACKUP" ]; then
-    echo -e "\e[1;31m[✘] File backup tidak ditemukan!\e[0m"
+    printf '%b\n' "\e[1;31m[✘] File backup tidak ditemukan!\e[0m"
     return 1
   fi
 
   tar -xzf "$LATEST_BACKUP" -C ~
-  termux-reload-settings
+  if cybersmith_has_bin "termux-reload-settings"; then
+    "$(cybersmith_bin_path termux-reload-settings)"
+  fi
   exec zsh
 }
 
@@ -729,16 +751,18 @@ restore-thema() {
   local BAK_FILE="$HOME/.zshrc.cybersmith.bak"
 
   if [ ! -f "$BAK_FILE" ]; then
-    echo -e "\e[1;31m[✘] File cadangan (.zshrc.cybersmith.bak) tidak ditemukan!\e[0m"
+    printf '%b\n' "\e[1;31m[✘] File cadangan (.zshrc.cybersmith.bak) tidak ditemukan!\e[0m"
     return 1
   fi
 
-  echo -e "\e[1;33m[!] Memulihkan konfigurasi tema Cybersmith dari cadangan lokal...\e[0m"
+  printf '%b\n' "\e[1;33m[!] Memulihkan konfigurasi tema Cybersmith dari cadangan lokal...\e[0m"
   mv "$BAK_FILE" "$HOME/.zshrc"
   [ -f "$HOME/.bashrc" ] && sed -i '/alias restore-thema=/d' "$HOME/.bashrc"
-  chsh -s zsh
-  termux-reload-settings
-  echo -e "\e[1;32m[✔] Tema Cybersmith berhasil dipulihkan!\e[0m"
+  command -v chsh >/dev/null 2>&1 && chsh -s zsh 2>/dev/null || true
+  if cybersmith_has_bin "termux-reload-settings"; then
+    "$(cybersmith_bin_path termux-reload-settings)"
+  fi
+  printf '%b\n' "\e[1;32m[✔] Tema Cybersmith berhasil dipulihkan!\e[0m"
   sleep 0.5
   exec zsh
 }
@@ -746,7 +770,7 @@ restore-thema() {
 reset-termux() {
   local ALIAS_CMD="alias restore-thema='[ -f ~/.zshrc.cybersmith.bak ] && mv ~/.zshrc.cybersmith.bak ~/.zshrc && sed -i \"/alias restore-thema=/d\" ~/.bashrc && chsh -s zsh && exec zsh || echo \"Cadangan tidak ditemukan!\"'"
 
-  echo -e "\e[1;33m[!] Mengembalikan Termux ke setelan awal (Offline Reset)...\e[0m"
+  printf '%b\n' "\e[1;33m[!] Mengembalikan Termux ke setelan awal (Offline Reset)...\e[0m"
   read "keep_bak?Simpan cadangan ~/.zshrc.cybersmith.bak agar bisa di-restore nanti? (y/n): "
 
   if [ -f "$HOME/.zshrc" ]; then
@@ -754,17 +778,19 @@ reset-termux() {
       mv "$HOME/.zshrc" "$HOME/.zshrc.cybersmith.bak"
       touch "$HOME/.bashrc"
       sed -i '/alias restore-thema=/d' "$HOME/.bashrc"
-      echo "$ALIAS_CMD" >> "$HOME/.bashrc"
-      echo -e "\e[1;32m[✔] Cadangan disimpan & 'restore-thema' aktif di mode Bash.\e[0m"
+      printf '%s\n' "$ALIAS_CMD" >> "$HOME/.bashrc"
+      printf '%b\n' "\e[1;32m[✔] Cadangan disimpan & 'restore-thema' aktif di mode Bash.\e[0m"
     else
       rm -f "$HOME/.zshrc" "$HOME/.zshrc.cybersmith.bak"
       [ -f "$HOME/.bashrc" ] && sed -i '/alias restore-thema=/d' "$HOME/.bashrc"
-      echo -e "\e[1;31m[✔] Konfigurasi dihapus permanen.\e[0m"
+      printf '%b\n' "\e[1;31m[✔] Konfigurasi dihapus permanen.\e[0m"
     fi
   fi
 
   rm -f "$HOME/.termux/colors.properties" "$HOME/.termux/font.ttf" "$HOME/.termux/termux.properties" "$HOME/.hushlogin"
-  chsh -s bash
-  termux-reload-settings
+  command -v chsh >/dev/null 2>&1 && chsh -s bash 2>/dev/null || true
+  if cybersmith_has_bin "termux-reload-settings"; then
+    "$(cybersmith_bin_path termux-reload-settings)"
+  fi
   exec bash
 }

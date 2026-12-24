@@ -25,10 +25,10 @@ echo "[*] Memperbarui repositori & paket Termux..."
 pkg update -y
 pkg upgrade -y
 
-echo "[*] Menginstal dependensi inti Cybersmith..."
+echo "[*] Menginstal paket inti Cybersmith..."
 pkg install -y "${PACKAGES[@]}"
 
-echo "[*] Menyiapkan struktur folder ~/.termux..."
+echo "[*] Menyiapkan struktur folder modular ~/.termux..."
 mkdir -p \
   "$PALETTE_DIR" \
   "$MEDIA_DIR"/{ascii,images,gifs,videos} \
@@ -48,25 +48,27 @@ mkdir -p "$ZSH_CUSTOM/plugins"
 [ -d "$ZSH_CUSTOM/plugins/zsh-syntax-highlighting" ] || \
   git clone --depth=1 https://github.com/zsh-users/zsh-syntax-highlighting "$ZSH_CUSTOM/plugins/zsh-syntax-highlighting" || true
 
-echo "[*] Mengunduh palet warna bawaan..."
+echo "[*] Mengunduh palet warna..."
 for p in "${PALETTES[@]}"; do
   curl -fsSL "$REPO_RAW/palettes/$p" -o "$PALETTE_DIR/$p" || true
 done
 
-echo "[*] Mengunduh dan memvalidasi ~/.zshrc..."
-curl -fsSL "$REPO_RAW/.zshrc" -o "$HOME/.zshrc.new"
-sed -i 's/\r$//' "$HOME/.zshrc.new"
+echo "[*] Mengunduh ~/.zshrc ke staging & validasi zsh -n..."
+STAGING_RC="$HOME/.zshrc.staging.$$"
+curl -fsSL "$REPO_RAW/.zshrc" -o "$STAGING_RC"
+tr -d '\r' < "$STAGING_RC" > "${STAGING_RC}.lf"
+mv "${STAGING_RC}.lf" "$STAGING_RC"
 
-if ! zsh -n "$HOME/.zshrc.new"; then
-  echo "[✘] Validasi zsh -n gagal pada ~/.zshrc.new. Membatalkan penggantian."
-  rm -f "$HOME/.zshrc.new"
+if ! zsh -n "$STAGING_RC"; then
+  echo "[✘] Validasi zsh -n gagal. ~/.zshrc aktif tidak diubah."
+  rm -f "$STAGING_RC"
   exit 1
 fi
 
 if [ -f "$HOME/.zshrc" ]; then
   cp "$HOME/.zshrc" "$HOME/.zshrc.cybersmith.bak"
 fi
-mv "$HOME/.zshrc.new" "$HOME/.zshrc"
+mv "$STAGING_RC" "$HOME/.zshrc"
 
 touch "$HOME/.hushlogin"
 
@@ -78,5 +80,4 @@ if [ -x "$PREFIX/bin/termux-reload-settings" ]; then
   "$PREFIX/bin/termux-reload-settings" || true
 fi
 
-echo "[✔] Instalasi Cybersmith Neural Terminal selesai (zsh -n lolos)."
-echo "[i] Jalankan 'exec zsh -l' untuk masuk ke sesi Zsh baru."
+echo "[✔] Instalasi selesai & lolos zsh -n. Jalankan 'exec zsh -l'."

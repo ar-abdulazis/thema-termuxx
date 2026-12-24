@@ -21,7 +21,7 @@ PALETTES=(
   cyberblue.colors
 )
 
-echo "[*] Sinkronisasi paket wajib Cybersmith..."
+echo "[*] Sinkronisasi paket inti Cybersmith..."
 pkg update -y
 pkg install -y "${PACKAGES[@]}"
 
@@ -32,29 +32,30 @@ mkdir -p \
   "$FONT_DIR" \
   "$BANNER_DIR"
 
-echo "[*] Memperbarui palet warna di ~/.termux/palettes..."
+echo "[*] Memperbarui palet warna..."
 for p in "${PALETTES[@]}"; do
   curl -fsSL "$REPO_RAW/palettes/$p" -o "$PALETTE_DIR/$p" || true
 done
 
-echo "[*] Mengunduh pembaruan ~/.zshrc..."
-curl -fsSL "$REPO_RAW/.zshrc" -o "$HOME/.zshrc.update.tmp"
-sed -i 's/\r$//' "$HOME/.zshrc.update.tmp"
+echo "[*] Mengunduh pembaruan ~/.zshrc & validasi zsh -n..."
+STAGING_RC="$HOME/.zshrc.update.$$"
+curl -fsSL "$REPO_RAW/.zshrc" -o "$STAGING_RC"
+tr -d '\r' < "$STAGING_RC" > "${STAGING_RC}.lf"
+mv "${STAGING_RC}.lf" "$STAGING_RC"
 
-if ! zsh -n "$HOME/.zshrc.update.tmp"; then
-  echo "[✘] Sintaks ~/.zshrc baru tidak lolos zsh -n. File aktif dipertahankan."
-  rm -f "$HOME/.zshrc.update.tmp"
+if ! zsh -n "$STAGING_RC"; then
+  echo "[✘] Pembaruan gagal lolos zsh -n. File aktif dipertahankan."
+  rm -f "$STAGING_RC"
   exit 1
 fi
 
 if [ -f "$HOME/.zshrc" ]; then
   cp "$HOME/.zshrc" "$HOME/.zshrc.cybersmith.bak"
 fi
-mv "$HOME/.zshrc.update.tmp" "$HOME/.zshrc"
+mv "$STAGING_RC" "$HOME/.zshrc"
 
 if [ -x "$PREFIX/bin/termux-reload-settings" ]; then
   "$PREFIX/bin/termux-reload-settings" || true
 fi
 
-echo "[✔] Update Cybersmith selesai & tervalidasi (zsh -n OK)."
-echo "[i] Cadangan sebelumnya tersimpan di ~/.zshrc.cybersmith.bak"
+echo "[✔] Update selesai & tervalidasi (zsh -n OK). Cadangan: ~/.zshrc.cybersmith.bak"
